@@ -41,7 +41,11 @@ function getFixedTime(time: string): [string, number] {
   return [timeStr, timeSec];
 }
 
-function fromSrt(data: string, preserveEmptyLines?: boolean): Dialogue[] {
+function fromSrt(
+  data: string,
+  preserveEmptyLines?: boolean,
+  preserveSideSpaces?: boolean,
+): Dialogue[] {
   if (typeof data !== "string") {
     throw new TypeError(`Expected a string, got ${typeof data}`);
   }
@@ -77,15 +81,20 @@ function fromSrt(data: string, preserveEmptyLines?: boolean): Dialogue[] {
         }
       }
     }
-    text = text.replace(/{\\an?\d{1,2}}/g, "");
+    const lines = text
+      .replace(/{\\an?\d{1,2}}/g, "")
+      .split("\n");
+    while (lines.length && /^\s*$/.test(lines.at(-1)!)) {
+      lines.pop();
+    }
     const dialogue: Dialogue = {
       id: arr[i],
       startTime,
       startSeconds,
       endTime,
       endSeconds,
-      lines: text.split("\n")
-        .map(line => line.trim())
+      lines: lines
+        .map(line => preserveSideSpaces ? line : line.trim())
         .filter(line => line || preserveEmptyLines),
       position,
     };
